@@ -1,0 +1,46 @@
+package com.msa.chat.entity;
+
+import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.time.Instant;
+@Entity
+@Table(name= "chat_messages")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Message {
+
+    public static final int MAX_CONTENT_LENGTH = 2000;
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private Long roomId;
+
+    @Column(nullable = false)
+    private Long senderId;
+
+    @Column(nullable = false, length = MAX_CONTENT_LENGTH)
+    private String content;
+
+    // MySQL 에서 READ 는 예약어라 칼럼 이름을 is_read 로 둔다 (alarm 의 notifications.is_read 와 같음)
+    @Column(name = "is_read", nullable = false)
+    private boolean read;
+
+    @Column(nullable = false)
+    private Instant createdAt;
+
+    private Instant deletedAt;
+
+    private Message(Long roomId, Long senderId, String content, Instant createdAt) {
+        this.roomId = roomId;
+        this.senderId = senderId;
+        this.content = content;
+        this.read = false;
+        this.createdAt = createdAt;
+    }
+}
