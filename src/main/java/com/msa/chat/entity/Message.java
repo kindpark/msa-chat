@@ -2,6 +2,7 @@ package com.msa.chat.entity;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -36,11 +37,12 @@ public class Message {
 
     private Instant deletedAt;
 
-    private Message(Long roomId, Long senderId, String content, Instant createdAt) {
+    @Builder
+    private Message(Long roomId, Long senderId, String content) {
         this.roomId = roomId;
         this.senderId = senderId;
         this.content = content;
         this.read = false;
-        this.createdAt = createdAt;
+        this.createdAt = Instant.now();
     }
 }

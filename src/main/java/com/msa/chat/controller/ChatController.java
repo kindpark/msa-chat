@@ -1,7 +1,10 @@
 package com.msa.chat.controller;
 
+import com.msa.chat.dto.*;
 import com.msa.chat.service.ChatService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -9,28 +12,78 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/chat")
+@RequestMapping("/api/v1/chats")
 @RequiredArgsConstructor
 public class ChatController {
     private final ChatService chatService;
-
+    // 상대와의 방 열기. 있으면 200 + 그 방, 없으면 만들고 201
     @PostMapping("/rooms")
-    public ResponseEntity<RoomResponseDto> setRooms(
-            @RequestParam RoomRequestDto dto,
-            Long highId,
-            Long lowId
+    public ResponseEntity<RoomResponseDto> openRoom(
+            @AuthenticationPrincipal Long userId,
+            @RequestBody @Valid RoomRequestDto dto
             ){
-        // 임시
-        return ResponseEntity.ok().build();
+        OpenedRoom opened = chatService.openRoom(userId, dto.targetUserId());
+        return ResponseEntity.status(opened.created() ? HttpStatus.CREATED : HttpStatus.OK)
+                .body(opened.room());
     }
     @GetMapping("/rooms")
-    public ResponseEntity<RoomResponseDto> getMyRoom(
-            Long userId,
-            Long cursor,
-            int size
+    public ResponseEntity<List<RoomResponseDto>> getMyRoom(
+            @AuthenticationPrincipal Long userId,
+            @RequestParam(required = false) Long cursor,
+            @RequestParam(defaultValue = "10") int size
     ){
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(chatService.getMyRoom(userId, cursor, size));
+    }
+    @GetMapping("/rooms/{roomId}/messages")
+    public ResponseEntity<List<MessageResponseDto>> getRoomChats(
+        @PathVariable Long roomId,
+        @AuthenticationPrincipal Long userId,
+        @RequestParam(required = false) Long cursor,
+        @RequestParam(defaultValue = "10") int size
+            ){
+        return ResponseEntity.ok(chatService.getRoomChats(roomId, userId, cursor, size));
     }
 
+    @PostMapping("/rooms/{roomId}/messages")
+    public ResponseEntity<MessageResponseDto> sendMessages(
+        @RequestBody @Valid MessageRequestDto dto,
+        @AuthenticationPrincipal Long userId,
+        @PathVariable Long roomId
+            ){
+        return ResponseEntity.ok(chatService.sendMessages(dto, userId, roomId));
+    }
 
+    @PostMapping("/rooms/{roomId}/read")
+    public ResponseEntity<List<MessageResponseDto>> readMessages(
+            @AuthenticationPrincipal Long userId,
+            @PathVariable Long roomId
+    ){
+        return ResponseEntity.ok(chatService.readMessages(userId, roomId));
+    }
+    // 내 메시지 삭제는 시간 제한이 없게
+    @DeleteMapping("/messages")
+    public ResponseEntity<Void> deleteMessages(
+            Long messageId,
+            Long roomId,
+            @AuthenticationPrincipal Long userId
+    ){
+        chatService.deleteMessages(messageId, roomId, userId);
+        return ResponseEntity.ok().build();
+    }
+    // 카운트
+    @GetMapping("/unread-count")
+    public ResponseEntity<Long> countUnreadMessage(
+            @AuthenticationPrincipal Long userId
+            ){
+        return ResponseEntity.ok(chatService.getUnreadCount(userId));
+    }
+    @GetMapping("/")
+    @PutMapping("/{messageId}")
+    public ResponseEntity<MessageResponseDto> updateMessage(
+            @AuthenticationPrincipal Long userId,
+            @PathVariable Long messageId,
+            @RequestBody @Valid MessageRequestDto dto
+    ){
+        return ResponseEntity.ok(chatService.updateMessage(userId, messageId, dto));
+    }
 }
