@@ -27,6 +27,13 @@ public class ChatService {
     private final RoomRepository roomRepository;
     private final FollowChecker followChecker;
 
+    // 내가 참여자인 방만 돌려준다. 없거나 남의 방이면 같은 404
+    private Room requireMember(Long roomId, Long me) {
+        return roomRepository.findById(roomId)
+                .filter(room -> room.hasMember(me))
+                .orElseThrow(() -> new BusinessException(ErrorCode.ROOM_NOT_FOUND));
+    }
+
     // 나(me)와 상대(targetUserId)의 방. 있으면 그 방, 없으면 만든다.
     // 트랜잭션을 걸지 않는다: 둘이 동시에 처음 열면 한쪽 INSERT 가 유니크(uk_chat_room_pair)에 막히는데,
     // 같은 트랜잭션 안이면 그 예외로 트랜잭션이 롤백 전용이 돼 다시 조회해도 커밋할 수 없다.
@@ -54,20 +61,14 @@ public class ChatService {
         }
     }
 
-    // 내가 참여자인 방만 돌려준다. 없거나 남의 방이면 같은 404
-    private Room requireMember(Long roomId, Long me) {
-        return roomRepository.findById(roomId)
-                .filter(room -> room.hasMember(me))
-                .orElseThrow(() -> new BusinessException(ErrorCode.ROOM_NOT_FOUND));
-    }
-
     @Transactional(readOnly = true)
     public List<MessageResponseDto> getRoomChats(Long roomId, Long userId, Long cursor, int size) {
-        List<Message> messageList = messageRepository.findByRoomId(roomId);
 
-        return messageList.stream()
-                .map(MessageResponseDto::from)
-                .toList();
+        //List<Message> messageList = messageRepository.findByRoomId(roomId);
+        Room room = requireMember(roomId, userId);
+
+
+
     }
 
     @Transactional(readOnly = true)
@@ -108,17 +109,23 @@ public class ChatService {
 
     }
     @Transactional
-    public void deleteMessages(Long messageId, Long roomId, Long userId) {
+    public void deleteMessages(Long roomId, Long messageId, Long userId) {
+        // 내 방인지 먼저 검증 (없거나 남의 방이면 ROOM_NOT_FOUND 404)
+        Room room = requireMember(roomId, userId);
+
         Message message = messageRepository.findById(messageId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_ERROR));
 
         // 나와 작성자가 같은가?
         if(!message.getSenderId().equals(userId)){
-            throw new BusinessException(ErrorCode.DUPLICATE_HANDLE);
+            throw new BusinessException(ErrorCode.FORBIDDEN);
         }
-
+        // 4. 이미 지워졌으면 아무것도 안 하고 끝 (멱등성 -> 204 반환)
+        if (message.isDeleted()) {
+            return;
+        }
         // 검증을 통과하면 메시지를 삭제
-        messageRepository.delete(message);
+        message.delete();
 
         //일단은 여기까지.
     }
@@ -128,9 +135,11 @@ public class ChatService {
             Long userId,
             Long messageId,
             MessageRequestDto dto) {
+
         Message message = messageRepository.findById(messageId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_ERROR));
-        message.update(userId, dto.getContent());
+
+        message.update(message.getRoomId(), userId, dto.getContent());
         return MessageResponseDto.from(message);
     }
 }

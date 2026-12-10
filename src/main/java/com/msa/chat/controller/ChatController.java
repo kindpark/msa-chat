@@ -61,14 +61,14 @@ public class ChatController {
         return ResponseEntity.ok(chatService.readMessages(userId, roomId));
     }
     // 내 메시지 삭제는 시간 제한이 없게
-    @DeleteMapping("/messages")
+    @DeleteMapping("/messages/{messageId}")
     public ResponseEntity<Void> deleteMessages(
-            Long messageId,
+            @PathVariable Long messageId,
             Long roomId,
             @AuthenticationPrincipal Long userId
     ){
-        chatService.deleteMessages(messageId, roomId, userId);
-        return ResponseEntity.ok().build();
+        chatService.deleteMessages(roomId, messageId, userId);
+        return ResponseEntity.noContent().build();
     }
     // 카운트
     @GetMapping("/unread-count")
@@ -77,7 +77,6 @@ public class ChatController {
             ){
         return ResponseEntity.ok(chatService.getUnreadCount(userId));
     }
-    @GetMapping("/")
     @PutMapping("/{messageId}")
     public ResponseEntity<MessageResponseDto> updateMessage(
             @AuthenticationPrincipal Long userId,

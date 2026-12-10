@@ -14,14 +14,18 @@ public class MessageResponseDto {
     private Long id;
     private Long roomId;
     private Long senderId;
+    private String content;
     private Instant createdAt;
+    private Boolean deleted;
 
     public static MessageResponseDto from(Message message){
         return MessageResponseDto.builder()
                 .id(message.getId())
                 .roomId(message.getRoomId())
                 .senderId(message.getSenderId())
+                .content(message.getContent())
                 .createdAt(message.getCreatedAt())
+                .deleted(message.isDeleted())
                 .build();
     }
 }

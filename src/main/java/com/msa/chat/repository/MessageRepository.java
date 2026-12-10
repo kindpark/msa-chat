@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface MessageRepository extends JpaRepository<Message, Long> {
     // low or high가 "나" 인데, 식별한 유저를 넣는다.
@@ -33,4 +34,13 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
             "and m.read = false " +
             "and m.deletedAt is null")
     long countTotalUnread(@Param("myId") Long myId);
+
+    // 내가 참여한 방의 메시지 하나. 없거나 남의 방 메시지면 empty → 둘 다 404 (남의 방 메시지 존재를 숨김)
+    // 작성자·삭제 여부는 거르지 않는다: 상대 메시지(403), 이미 삭제됨(204)을 서비스가 구분해야 해서
+    @Query("select m " +
+            "from Message m " +
+            "join Room r on m.roomId = r.id " +
+            "where m.id = :messageId " +
+            "and (r.userLowId = :myId or r.userHighId = :myId)")
+    Optional<Message> findInMyRoom(@Param("messageId") Long messageId, @Param("myId") Long myId);
 }
