@@ -27,7 +27,7 @@ public class ChatController {
                 .body(opened.room());
     }
     @GetMapping("/rooms")
-    public ResponseEntity<List<RoomResponseDto>> getMyRoom(
+    public ResponseEntity<RoomPageResponseDto> getMyRoom(
             @AuthenticationPrincipal Long userId,
             @RequestParam(required = false) Long cursor,
             @RequestParam(defaultValue = "10") int size
@@ -35,7 +35,7 @@ public class ChatController {
         return ResponseEntity.ok(chatService.getMyRoom(userId, cursor, size));
     }
     @GetMapping("/rooms/{roomId}/messages")
-    public ResponseEntity<List<MessageResponseDto>> getRoomChats(
+    public ResponseEntity<MessagePageResponseDto> getRoomChats(
         @PathVariable Long roomId,
         @AuthenticationPrincipal Long userId,
         @RequestParam(required = false) Long cursor,
@@ -54,20 +54,20 @@ public class ChatController {
     }
 
     @PostMapping("/rooms/{roomId}/read")
-    public ResponseEntity<List<MessageResponseDto>> readMessages(
+    public ResponseEntity<Void> readMessages(
             @AuthenticationPrincipal Long userId,
             @PathVariable Long roomId
     ){
-        return ResponseEntity.ok(chatService.readMessages(userId, roomId));
+        chatService.readMessages(userId, roomId);
+        return ResponseEntity.noContent().build();
     }
     // 내 메시지 삭제는 시간 제한이 없게
     @DeleteMapping("/messages/{messageId}")
     public ResponseEntity<Void> deleteMessages(
             @PathVariable Long messageId,
-            Long roomId,
             @AuthenticationPrincipal Long userId
     ){
-        chatService.deleteMessages(roomId, messageId, userId);
+        chatService.deleteMessages(messageId, userId);
         return ResponseEntity.noContent().build();
     }
     // 카운트

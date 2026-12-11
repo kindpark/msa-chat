@@ -11,13 +11,16 @@ import com.msa.chat.repository.RoomRepository;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -62,22 +65,48 @@ public class ChatService {
     }
 
     @Transactional(readOnly = true)
-    public List<MessageResponseDto> getRoomChats(Long roomId, Long userId, Long cursor, int size) {
+    public MessagePageResponseDto getRoomChats(Long roomId, Long userId, Long cursor, int size) {
+        int pageSize = Math.min(Math.max(size, 1), 50);
+        requireMember(roomId, userId);
 
-        //List<Message> messageList = messageRepository.findByRoomId(roomId);
-        Room room = requireMember(roomId, userId);
+        List<Message> messages = messageRepository.findByRoomChats(roomId, cursor, Limit.of(pageSize));
+        // 자르는 기준점
+        boolean hasNext = messages.size() > pageSize;
+        // 기준점 까지만 들고온다.
+        List<Message> targetEntries = hasNext ? messages.subList(0, pageSize) : messages;
 
-
-
+        List<MessageResponseDto> items = new ArrayList<>();
+        for(Message data : targetEntries){
+            items.add(MessageResponseDto.from(data));
+        }
+        Long nextCursor = hasNext ? targetEntries.getLast().getId() : null;
+        return new MessagePageResponseDto(items, nextCursor);
     }
 
     @Transactional(readOnly = true)
-    public List<RoomResponseDto> getMyRoom(Long userId, Long cursor, int size) {
-        List<Room> myRoomList = roomRepository.findMyRooms(userId);
+    public RoomPageResponseDto getMyRoom(Long userId, Long cursor, int size) {
+        int pageSize = Math.min(Math.max(size, 1), 50);
 
-        return myRoomList.stream()
-                .map(RoomResponseDto::from)
+        // 정렬은 서버(쿼리)가 한다. 프론트는 실시간으로 바뀌는 순서만 갱신
+        List<RoomWithLastMessage> rows = roomRepository.findMyRooms(userId, cursor, Limit.of(pageSize + 1));
+        boolean hasNext = rows.size() > pageSize;
+        List<RoomWithLastMessage> page = hasNext ? rows.subList(0, pageSize) : rows;
+
+        // 방별 안 읽은 수: 한 번에 조회 (N+1 방지). 0 인 방은 결과에 없음
+        List<Long> roomIds = page.stream().map(row -> row.room().getId()).toList();
+        Map<Long, Long> unreadByRoom = roomIds.isEmpty() ? Map.of()
+                : messageRepository.countRoomOnMe(userId, roomIds).stream()
+                    .collect(Collectors.toMap(r -> (Long) r[0], r -> (Long) r[1]));
+
+        List<RoomResponseDto> items = page.stream()
+                .map(row -> RoomResponseDto.from(
+                        row.room(),
+                        row.lastMessageId(),
+                        unreadByRoom.getOrDefault(row.room().getId(), 0L)))
                 .toList();
+        // 커서는 방 id 가 아니라 정렬 기준인 lastMessageId
+        Long nextCursor = hasNext ? page.getLast().lastMessageId() : null;
+        return new RoomPageResponseDto(items, nextCursor);
     }
 
     @Transactional
@@ -104,30 +133,22 @@ public class ChatService {
         return messageRepository.countTotalUnread(userId);
     }
 
-    @Transactional(readOnly = true)
-    public List<MessageResponseDto> readMessages(Long userId, Long roomId) {
-
+    @Transactional
+    public void readMessages(Long userId, Long roomId) {
+        requireMember(roomId, userId);
+        messageRepository.bulkMarkAsRead(roomId, userId);
     }
     @Transactional
-    public void deleteMessages(Long roomId, Long messageId, Long userId) {
-        // 내 방인지 먼저 검증 (없거나 남의 방이면 ROOM_NOT_FOUND 404)
-        Room room = requireMember(roomId, userId);
-
-        Message message = messageRepository.findById(messageId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_ERROR));
-
+    public void deleteMessages(Long messageId, Long userId) {
+        // 내 방인지 먼저 검증
+        Message message = messageRepository.findInMyRoom(messageId, userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.MESSAGE_NOT_FOUND));
         // 나와 작성자가 같은가?
         if(!message.getSenderId().equals(userId)){
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
-        // 4. 이미 지워졌으면 아무것도 안 하고 끝 (멱등성 -> 204 반환)
-        if (message.isDeleted()) {
-            return;
-        }
         // 검증을 통과하면 메시지를 삭제
         message.delete();
-
-        //일단은 여기까지.
     }
 
     @Transactional
@@ -136,7 +157,7 @@ public class ChatService {
             Long messageId,
             MessageRequestDto dto) {
 
-        Message message = messageRepository.findById(messageId)
+        Message message = messageRepository.findInMyRoom(messageId, userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_ERROR));
 
         message.update(message.getRoomId(), userId, dto.getContent());

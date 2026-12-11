@@ -23,7 +23,7 @@ public class MessageResponseDto {
                 .id(message.getId())
                 .roomId(message.getRoomId())
                 .senderId(message.getSenderId())
-                .content(message.getContent())
+                .content((!message.isDeleted()) ? message.getContent() : null)
                 .createdAt(message.getCreatedAt())
                 .deleted(message.isDeleted())
                 .build();
