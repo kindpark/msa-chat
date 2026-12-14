@@ -47,8 +47,8 @@ public class Message {
         this.read = false;
         this.createdAt = Instant.now();
     }
-    public void update(Long roomId, Long senderId, String content){
-        if(Objects.equals(roomId, this.roomId) && Objects.equals(senderId, this.senderId)){
+    public void update(Long senderId, String content){
+        if(Objects.equals(senderId, this.senderId)){
             this.content = content;
         }
     }

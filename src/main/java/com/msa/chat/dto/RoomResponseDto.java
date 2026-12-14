@@ -1,5 +1,7 @@
 package com.msa.chat.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.msa.chat.entity.Message;
 import com.msa.chat.entity.Room;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -7,30 +9,30 @@ import lombok.Getter;
 
 import java.time.Instant;
 
+// 명세 15.2.1 / 15.2.2. 방 열기 응답엔 lastMessage, unreadCount 가 없어서 null 칸은 빼고 내보낸다
 @Getter
 @AllArgsConstructor
 @Builder
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class RoomResponseDto {
     private Long id;
-    private Long userLowId;
-    private Long userHighId;
+    private Long otherUserId;
     private Instant createdAt;
-    private Long lastMessageId;   // 방 열기 응답에서는 null
-    private Long unreadCount;     // 방 열기 응답에서는 null
+    private MessageResponseDto lastMessage;
+    private Long unreadCount;
 
-    /** 방 열기 응답용 */
-    public static RoomResponseDto from(Room room) {
-        return from(room, null, null);
+    // 방 열기 응답용
+    public static RoomResponseDto from(Room room, Long me) {
+        return from(room, null, me, null);
     }
 
-    /** 방 목록 응답용 */
-    public static RoomResponseDto from(Room room, Long lastMessageId, Long unreadCount) {
+    // 방 목록 응답용. me = 요청한 사람. 상대 계산은 여기서 한 번만 한다
+    public static RoomResponseDto from(Room room, Message lastMessage, Long me, Long unreadCount) {
         return RoomResponseDto.builder()
                 .id(room.getId())
-                .userLowId(room.getUserLowId())
-                .userHighId(room.getUserHighId())
+                .otherUserId(room.otherOf(me))
                 .createdAt(room.getCreatedAt())
-                .lastMessageId(lastMessageId)
+                .lastMessage(lastMessage == null ? null : MessageResponseDto.from(lastMessage))
                 .unreadCount(unreadCount)
                 .build();
     }

@@ -51,16 +51,16 @@ public class ChatService {
 
         Optional<Room> existing = roomRepository.findByUserLowIdAndUserHighId(low, high);
         if (existing.isPresent()) {
-            return new OpenedRoom(RoomResponseDto.from(existing.get()), false);
+            return new OpenedRoom(RoomResponseDto.from(existing.get(), me), false);
         }
         try {
             Room saved = roomRepository.saveAndFlush(Room.between(me, targetUserId, Instant.now()));
-            return new OpenedRoom(RoomResponseDto.from(saved), true);
+            return new OpenedRoom(RoomResponseDto.from(saved, me), true);
         } catch (DataIntegrityViolationException e) {
             // 동시에 만든 상대 요청이 이겼다. 그 방을 돌려준다
             Room winner = roomRepository.findByUserLowIdAndUserHighId(low, high)
                     .orElseThrow(() -> e);
-            return new OpenedRoom(RoomResponseDto.from(winner), false);
+            return new OpenedRoom(RoomResponseDto.from(winner, me), false);
         }
     }
 
@@ -69,7 +69,7 @@ public class ChatService {
         int pageSize = Math.min(Math.max(size, 1), 50);
         requireMember(roomId, userId);
 
-        List<Message> messages = messageRepository.findByRoomChats(roomId, cursor, Limit.of(pageSize));
+        List<Message> messages = messageRepository.findByRoomChats(roomId, cursor, Limit.of(pageSize+1));
         // 자르는 기준점
         boolean hasNext = messages.size() > pageSize;
         // 기준점 까지만 들고온다.
@@ -97,11 +97,17 @@ public class ChatService {
         Map<Long, Long> unreadByRoom = roomIds.isEmpty() ? Map.of()
                 : messageRepository.countRoomOnMe(userId, roomIds).stream()
                     .collect(Collectors.toMap(r -> (Long) r[0], r -> (Long) r[1]));
-
+        Map<Long, Message> lastMessage = roomIds.isEmpty() ? Map.of()
+                : messageRepository.findLastMessagesByRoomIds(roomIds).stream()
+                .collect(Collectors.toMap(
+                        Message::getRoomId,
+                        Function.identity()
+                ));
         List<RoomResponseDto> items = page.stream()
                 .map(row -> RoomResponseDto.from(
                         row.room(),
-                        row.lastMessageId(),
+                        lastMessage.get(row.room().getId()),
+                        userId,
                         unreadByRoom.getOrDefault(row.room().getId(), 0L)))
                 .toList();
         // 커서는 방 id 가 아니라 정렬 기준인 lastMessageId
@@ -158,9 +164,15 @@ public class ChatService {
             MessageRequestDto dto) {
 
         Message message = messageRepository.findInMyRoom(messageId, userId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_ERROR));
+                .orElseThrow(() -> new BusinessException(ErrorCode.MESSAGE_NOT_FOUND));
 
-        message.update(message.getRoomId(), userId, dto.getContent());
+        if(message.isDeleted()){
+            throw new BusinessException(ErrorCode.MESSAGE_NOT_FOUND);
+        }
+        if(!message.getSenderId().equals(userId)){
+            throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
+        message.update(userId, dto.getContent());
         return MessageResponseDto.from(message);
     }
 }

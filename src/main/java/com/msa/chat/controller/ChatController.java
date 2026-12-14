@@ -8,8 +8,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.net.URI;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/chats")
@@ -49,8 +52,8 @@ public class ChatController {
         @RequestBody @Valid MessageRequestDto dto,
         @AuthenticationPrincipal Long userId,
         @PathVariable Long roomId
-            ){
-        return ResponseEntity.ok(chatService.sendMessages(dto, userId, roomId));
+    ){
+        return ResponseEntity.status(HttpStatus.CREATED).body(chatService.sendMessages(dto, userId, roomId));
     }
 
     @PostMapping("/rooms/{roomId}/read")
@@ -72,12 +75,13 @@ public class ChatController {
     }
     // 카운트
     @GetMapping("/unread-count")
-    public ResponseEntity<Long> countUnreadMessage(
+    public ResponseEntity<Map<String, Long>> countUnreadMessage(
             @AuthenticationPrincipal Long userId
             ){
-        return ResponseEntity.ok(chatService.getUnreadCount(userId));
+        Long count = chatService.getUnreadCount(userId);
+        return ResponseEntity.ok(Map.of("count", count));
     }
-    @PutMapping("/{messageId}")
+    @PutMapping("/messages/{messageId}")
     public ResponseEntity<MessageResponseDto> updateMessage(
             @AuthenticationPrincipal Long userId,
             @PathVariable Long messageId,

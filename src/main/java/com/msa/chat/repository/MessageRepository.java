@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -59,4 +60,13 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
             " and m.read = false"
     )
     int bulkMarkAsRead(@Param("roomId") Long roomId, @Param("readerId") Long readerId);
+
+    @Query("select m from Message m" +
+            " where m.id" +
+            " in (select max(m2.id)" +
+            " from Message m2" +
+            " where m2.roomId in :roomIds" +
+            " group by m2.roomId" +
+            ")")
+    List<Message> findLastMessagesByRoomIds(@Param("roomIds") List<Long> roomIds);
 }

@@ -16,9 +16,10 @@ public class MessageResponseDto {
     private Long senderId;
     private String content;
     private Instant createdAt;
+    private Boolean read;
     private Boolean deleted;
 
-    public static MessageResponseDto from(Message message){
+    public static MessageResponseDto from(Message message) {
         return MessageResponseDto.builder()
                 .id(message.getId())
                 .roomId(message.getRoomId())
@@ -26,6 +27,7 @@ public class MessageResponseDto {
                 .content((!message.isDeleted()) ? message.getContent() : null)
                 .createdAt(message.getCreatedAt())
                 .deleted(message.isDeleted())
+                .read(message.isRead())
                 .build();
     }
 }
