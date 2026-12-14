@@ -8,8 +8,8 @@ import com.msa.chat.entity.Message;
 import com.msa.chat.entity.Room;
 import com.msa.chat.repository.MessageRepository;
 import com.msa.chat.repository.RoomRepository;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
@@ -29,7 +29,7 @@ public class ChatService {
     private final MessageRepository messageRepository;
     private final RoomRepository roomRepository;
     private final FollowChecker followChecker;
-
+    private final ApplicationEventPublisher applicationEventPublisher;
     // 내가 참여자인 방만 돌려준다. 없거나 남의 방이면 같은 404
     private Room requireMember(Long roomId, Long me) {
         return roomRepository.findById(roomId)
@@ -119,7 +119,7 @@ public class ChatService {
     public MessageResponseDto sendMessages(MessageRequestDto dto, Long userId, Long roomId) {
         // 1) 내가 이 방 참여자인가 (보낸 사람 = 토큰의 나, 방 = 경로의 roomId. 바디 값은 믿지 않는다)
         Room room = requireMember(roomId, userId);
-        // 2) 받는 사람이 나를 팔로우하고 있나. user-service 가 응답 못 하면 SERVICE_UNAVAILABLE
+        // 2) 받는 사람이 나를 팔로우하고 있나? user-service 가 응답 못 하면 SERVICE_UNAVAILABLE
         Long receiverId = room.otherOf(userId);
         if (!followChecker.follows(receiverId, userId)) {
             throw new BusinessException(ErrorCode.CHAT_NOT_ALLOWED);
@@ -129,7 +129,7 @@ public class ChatService {
                 .senderId(userId)
                 .content(dto.getContent())
                 .build();
-
+        applicationEventPublisher.publishEvent(EventMessage.ofChat(userId, receiverId, roomId));
         Message saved = messageRepository.save(message);
         return MessageResponseDto.from(saved);
     }

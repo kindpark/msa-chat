@@ -1,5 +1,6 @@
 package com.msa.chat.config;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.core.*;
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
@@ -15,6 +16,7 @@ import java.util.List;
  *  - DLX 도 chat 전용. alarm 의 sns.events.dlx 는 fanout 이라, 거기에 큐를 붙이면 alarm 의 실패 메시지까지 복사돼 들어온다
  */
 @Configuration
+@RequiredArgsConstructor
 public class RabbitMQConfig {
     public static final String EXCHANGE_NAME = "sns.events";
     public static final String QUEUE = "chat.events";
@@ -25,7 +27,6 @@ public class RabbitMQConfig {
     public static final List<String> ROUTING_KEYS =
             List.of("user.token.revoked",
                     "user.deleted");
-
     @Bean
     public TopicExchange snsEventExchange() {
         return new TopicExchange(EXCHANGE_NAME, true, false);
