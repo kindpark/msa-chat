@@ -129,7 +129,7 @@ public class ChatService {
                 .senderId(userId)
                 .content(dto.getContent())
                 .build();
-        applicationEventPublisher.publishEvent(EventMessage.ofChat(userId, receiverId, roomId));
+        applicationEventPublisher.publishEvent(EventMessage.ofChat(userId, receiverId, roomId, message.getContent()));
         Message saved = messageRepository.save(message);
         return MessageResponseDto.from(saved);
     }

@@ -31,10 +31,12 @@ public class EventMessage {
     // 답글일 때 부모 글
     private Long parentId;
     private Long roomId;
+    private String content;
     public static EventMessage ofChat(
             Long userId,
             Long recipientId,
-            Long roomId
+            Long roomId,
+            String content
     ) {
         return new EventMessage(
                 UUID.randomUUID().toString(),
@@ -44,7 +46,8 @@ public class EventMessage {
                 recipientId,
                 null,
                 null,
-                roomId
+                roomId,
+                content
         );
     }
 }
