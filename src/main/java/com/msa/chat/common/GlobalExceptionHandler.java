@@ -5,6 +5,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -67,6 +68,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AsyncRequestNotUsableException.class)
     public void handleClientGone(AsyncRequestNotUsableException e) {
         log.debug("SSE 클라이언트 연결 끊김: {}", e.getMessage());
+    }
+
+    /** 경로는 있지만 지원하지 않는 HTTP 메서드로 요청한 경우 */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleMethodNotSupported(HttpRequestMethodNotSupportedException e) {
+        log.warn("지원하지 않는 HTTP 메서드 요청, 요청 메서드 : {}, 허용 메서드 : {}", e.getMethod(), e.getSupportedMethods());
+        return toResponse(ErrorResponse.of(ErrorCode.METHOD_NOT_ALLOWED));
     }
 
     /** 그 밖의 예상하지 못한 예외: 원인은 로그에만 남기고 응답에는 일반 메시지만 보낸다 */
