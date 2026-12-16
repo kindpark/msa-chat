@@ -14,6 +14,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -30,6 +31,7 @@ public class ChatService {
     private final RoomRepository roomRepository;
     private final FollowChecker followChecker;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final TransactionTemplate transactionTemplate;
     // 내가 참여자인 방만 돌려준다. 없거나 남의 방이면 같은 404
     private Room requireMember(Long roomId, Long me) {
         return roomRepository.findById(roomId)
@@ -115,7 +117,8 @@ public class ChatService {
         return new RoomPageResponseDto(items, nextCursor);
     }
 
-    @Transactional
+    // 메서드 전체에 트랜잭션을 걸지 않는다: 팔로우 확인이 user-service HTTP 호출(최대 8초)이라,
+    // 그동안 DB 커넥션을 쥐고 있으면 user-service 가 느려질 때 커넥션 풀까지 바닥난다.
     public MessageResponseDto sendMessages(MessageRequestDto dto, Long userId, Long roomId) {
         // 1) 내가 이 방 참여자인가 (보낸 사람 = 토큰의 나, 방 = 경로의 roomId. 바디 값은 믿지 않는다)
         Room room = requireMember(roomId, userId);
@@ -129,12 +132,15 @@ public class ChatService {
                 .senderId(userId)
                 .content(dto.getContent())
                 .build();
-        applicationEventPublisher.publishEvent(EventMessage.ofChat(userId, receiverId, roomId, message.getContent()));
-        Message saved = messageRepository.save(message);
-        return MessageResponseDto.from(saved);
+        // 3) 메시지와 outbox 는 같이 저장되거나 같이 취소돼야 하므로 여기만 한 트랜잭션
+        return transactionTemplate.execute(status -> {
+            Message saved = messageRepository.save(message);
+            applicationEventPublisher.publishEvent(EventMessage.ofChat(userId, receiverId, roomId, saved.getContent()));
+            return MessageResponseDto.from(saved);
+        });
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public Long getUnreadCount(Long userId) {
         return messageRepository.countTotalUnread(userId);
     }
