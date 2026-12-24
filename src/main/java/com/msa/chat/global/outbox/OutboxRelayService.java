@@ -3,7 +3,7 @@ package com.msa.chat.global.outbox;
 import com.msa.chat.global.common.outbox.NonRetryableOutboxException;
 import com.msa.chat.global.common.outbox.RetryableOutboxException;
 import com.msa.chat.global.config.RabbitMQConfig;
-import com.msa.chat.event.EventMessage;
+import com.msa.chat.global.event.EventMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
@@ -25,12 +25,15 @@ import java.util.concurrent.TimeUnit;
 @EnableScheduling // scheduled 동작하게 하는 스위치
 @RequiredArgsConstructor
 public class OutboxRelayService {
-    // 마지막 성공 이후 이만큼 일시 실패만 이어지면 경고를 한 번 남긴다
+    // 첫 실패 이후 이만큼 일시 실패만 이어지면 경고를 한 번 남긴다
     static final Duration OUTAGE_WARN_AFTER = Duration.ofMinutes(1);
     private final OutboxRepository outboxRepository;
     private final ObjectMapper objectMapper;
     private final RabbitTemplate rabbitTemplate;
-    private Instant lastSuccessAt;
+    // 이번에 끊기기 시작한 시각(첫 일시 실패). null 이면 지금은 끊긴 상태가 아니다.
+    // 실패할 때 비어 있으면 넣고, 성공하면 비운다. 마지막 성공부터 재면
+    // 보낼 이벤트가 없던 시간까지 장애 시간에 들어가므로 첫 실패부터 잰다
+    private Instant firstFailureAt;
     Clock clock = Clock.systemUTC();
     private boolean outageWarned = false;
     @Scheduled(fixedDelay = 2000)
@@ -38,9 +41,6 @@ public class OutboxRelayService {
         // 보내는 행의 수가 중요한게 아니라, 적절한 시기에 종료되는것이 중요함.
         // 행이 50개건 100개건 20개건 이 프로그램에 큰 변화는 없다. 일단은 ID 오름차순으로 100개 꺼냄
         List<Outbox> pendingEvents = outboxRepository.findTop100ByStatusOrderByIdAsc("pending");
-        if (lastSuccessAt == null) {
-            lastSuccessAt = clock.instant();
-        }
         for(Outbox outbox : pendingEvents){
             try{
                 // 저장해둔 JSON 문자열을 다시 eventmessage로 읽는다.
@@ -101,13 +101,20 @@ public class OutboxRelayService {
     }
     private void onSuccess() {
         if (outageWarned) {
-            log.info("아웃박스 발행 복구됨 - 끊긴 시간: {}초", Duration.between(lastSuccessAt, clock.instant()).toSeconds());
+            long downSeconds = (firstFailureAt != null)
+                    ? Duration.between(firstFailureAt, clock.instant()).toSeconds()
+                    : 0L;
+            log.info("아웃박스 발행 복구됨 - 끊긴 시간: {}초", downSeconds);
             outageWarned = false;
         }
-        lastSuccessAt = clock.instant();
+        firstFailureAt = null;
     }
     private void onTransientFailure(Exception e) {
-        Duration down = Duration.between(lastSuccessAt, clock.instant());
+        Instant now = clock.instant();
+        if(firstFailureAt == null){
+            firstFailureAt = now;
+        }
+        Duration down = Duration.between(firstFailureAt, now);
         if (!outageWarned && down.compareTo(OUTAGE_WARN_AFTER) >= 0) {
             // 행마다·주기마다가 아니라 끊긴 동안 한 번만. 복구되면 onSuccess 가 "복구됨" 을 한 번 남긴다
             log.warn("아웃박스 발행이 {}초째 실패 중입니다. RabbitMQ 상태를 확인하세요. 마지막 오류: {}",

@@ -1,9 +1,10 @@
 package com.msa.chat.service;
 
 import com.msa.chat.client.FollowChecker;
+import com.msa.chat.client.UsersChecker;
 import com.msa.chat.global.common.BusinessException;
 import com.msa.chat.global.common.ErrorCode;
-import com.msa.chat.event.EventMessage;
+import com.msa.chat.global.event.EventMessage;
 import com.msa.chat.dto.MessageRequestDto;
 import com.msa.chat.entity.Message;
 import com.msa.chat.entity.Room;
@@ -31,9 +32,10 @@ class SendMessageTest {
     MessageRepository messages = mock(MessageRepository.class);
     RoomRepository rooms = mock(RoomRepository.class);
     FollowChecker followChecker = mock(FollowChecker.class);
+    UsersChecker usersChecker = mock(UsersChecker.class);
     ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     PlatformTransactionManager tx = mock(PlatformTransactionManager.class);
-    ChatService service = new ChatService(messages, rooms, followChecker, events, new TransactionTemplate(tx));
+    ChatService service = new ChatService(messages, rooms, usersChecker, followChecker, events, new TransactionTemplate(tx));
 
     @BeforeEach
     void setUp() {
@@ -45,12 +47,12 @@ class SendMessageTest {
 
     @Test
     void 팔로우_확인이_끝난_뒤에_트랜잭션을_열고_메시지와_이벤트를_같이_남긴다() {
-        when(followChecker.follows(OTHER, ME)).thenReturn(true);
+        when(followChecker.hasFollows(OTHER, ME)).thenReturn(true);
 
         assertThat(service.sendMessages(new MessageRequestDto("안녕"), ME, ROOM).getContent()).isEqualTo("안녕");
 
         InOrder order = inOrder(followChecker, tx, messages, events);
-        order.verify(followChecker).follows(OTHER, ME);
+        order.verify(followChecker).hasFollows(OTHER, ME);
         order.verify(tx).getTransaction(any());
         order.verify(messages).save(any(Message.class));
         order.verify(events).publishEvent(any(EventMessage.class));
@@ -59,7 +61,7 @@ class SendMessageTest {
 
     @Test
     void 상대가_나를_팔로우하지_않으면_아무것도_저장하지_않는다() {
-        when(followChecker.follows(OTHER, ME)).thenReturn(false);
+        when(followChecker.hasFollows(OTHER, ME)).thenReturn(false);
 
         assertThatThrownBy(() -> service.sendMessages(new MessageRequestDto("안녕"), ME, ROOM))
                 .isInstanceOf(BusinessException.class)

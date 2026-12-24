@@ -21,7 +21,9 @@ import java.util.List;
 public class FollowChecker {
     private final RestClient client;
 
-    public FollowChecker(@Value("${user-service.url}") String baseUrl) {
+    public FollowChecker(
+            @Value("${user-service.url}")
+            String baseUrl) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(3));
         factory.setReadTimeout(Duration.ofSeconds(5));
@@ -32,7 +34,7 @@ public class FollowChecker {
     }
 
     /** follower 가 following 을 팔로우하고 있나 */
-    public boolean follows(Long followerId, Long followingId) {
+    public boolean hasFollows(Long followerId, Long followingId) {
         try {
             List<Long> ids = client.get()
                     .uri("/internal/users/{userId}/following-ids", followerId)

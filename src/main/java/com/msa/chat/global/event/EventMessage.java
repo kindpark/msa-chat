@@ -1,4 +1,4 @@
-package com.msa.chat.event;
+package com.msa.chat.global.event;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;

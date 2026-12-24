@@ -1,10 +1,11 @@
 package com.msa.chat.service;
 
 import com.msa.chat.client.FollowChecker;
+import com.msa.chat.client.UsersChecker;
 import com.msa.chat.global.common.BusinessException;
 import com.msa.chat.global.common.ErrorCode;
 import com.msa.chat.dto.*;
-import com.msa.chat.event.EventMessage;
+import com.msa.chat.global.event.EventMessage;
 import com.msa.chat.entity.Message;
 import com.msa.chat.entity.Room;
 import com.msa.chat.repository.MessageRepository;
@@ -30,6 +31,7 @@ import java.util.stream.Collectors;
 public class ChatService {
     private final MessageRepository messageRepository;
     private final RoomRepository roomRepository;
+    private final UsersChecker usersChecker;
     private final FollowChecker followChecker;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final TransactionTemplate transactionTemplate;
@@ -55,6 +57,9 @@ public class ChatService {
         Optional<Room> existing = roomRepository.findByUserLowIdAndUserHighId(low, high);
         if (existing.isPresent()) {
             return new OpenedRoom(RoomResponseDto.from(existing.get(), me), false);
+        }
+        if(!usersChecker.hasUsers(targetUserId)){
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
         }
         try {
             Room saved = roomRepository.saveAndFlush(Room.between(me, targetUserId, Instant.now()));
@@ -127,7 +132,7 @@ public class ChatService {
         // 2) 받는 사람이 나를 팔로우하고 있나? user-service 가 응답 못 하면 SERVICE_UNAVAILABLE
         Long receiverId = room.otherOf(userId);
 
-        if (!followChecker.follows(receiverId, userId)) {
+        if (!followChecker.hasFollows(receiverId, userId)) {
             throw new BusinessException(ErrorCode.CHAT_NOT_ALLOWED);
         }
         Message message = Message.builder()

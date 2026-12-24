@@ -1,6 +1,6 @@
 package com.msa.chat.global.outbox;
 
-import com.msa.chat.event.EventMessage;
+import com.msa.chat.global.event.EventMessage;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
