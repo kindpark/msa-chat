@@ -1,7 +1,7 @@
 package com.msa.chat.client;
 
-import com.msa.chat.common.BusinessException;
-import com.msa.chat.common.ErrorCode;
+import com.msa.chat.global.common.BusinessException;
+import com.msa.chat.global.common.ErrorCode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;

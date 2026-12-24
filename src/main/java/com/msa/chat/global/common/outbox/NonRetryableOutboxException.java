@@ -1,4 +1,4 @@
-package com.msa.chat.common.outbox;
+package com.msa.chat.global.common.outbox;
 
 public class NonRetryableOutboxException extends RuntimeException{
     public NonRetryableOutboxException(String message, Throwable cause){

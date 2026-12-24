@@ -1,4 +1,4 @@
-package com.msa.chat.security;
+package com.msa.chat.global.security;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

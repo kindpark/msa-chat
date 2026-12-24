@@ -1,6 +1,6 @@
-package com.msa.chat.security;
+package com.msa.chat.global.security;
 
-import com.msa.chat.common.ErrorResponse;
+import com.msa.chat.global.common.ErrorResponse;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;

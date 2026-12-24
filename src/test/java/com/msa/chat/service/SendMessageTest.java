@@ -1,9 +1,9 @@
 package com.msa.chat.service;
 
 import com.msa.chat.client.FollowChecker;
-import com.msa.chat.common.BusinessException;
-import com.msa.chat.common.ErrorCode;
-import com.msa.chat.dto.EventMessage;
+import com.msa.chat.global.common.BusinessException;
+import com.msa.chat.global.common.ErrorCode;
+import com.msa.chat.event.EventMessage;
 import com.msa.chat.dto.MessageRequestDto;
 import com.msa.chat.entity.Message;
 import com.msa.chat.entity.Room;

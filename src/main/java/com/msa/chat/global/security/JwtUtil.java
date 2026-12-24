@@ -1,4 +1,4 @@
-package com.msa.chat.security;
+package com.msa.chat.global.security;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;

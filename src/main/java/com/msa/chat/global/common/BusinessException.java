@@ -1,4 +1,4 @@
-package com.msa.chat.common;
+package com.msa.chat.global.common;
 
 import lombok.Getter;
 

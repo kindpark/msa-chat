@@ -1,4 +1,4 @@
-package com.msa.chat.common;
+package com.msa.chat.global.common;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -33,7 +33,7 @@ public class GlobalExceptionHandler {
         return toResponse(ErrorResponse.of(ErrorCode.VALIDATION_ERROR,
                 e.getName() + ": 형식이 올바르지 않습니다."));
     }
-    /** @Valid 검증 실패: 첫 번째로 틀린 필드를 메시지에 담는다. 예) "email: 올바른 형식의 이메일 주소여야 합니다" */
+    /** 검증 실패: 첫 번째로 틀린 필드를 메시지에 담는다. 예) "email: 올바른 형식의 이메일 주소여야 합니다" */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException e) {
         FieldError field = e.getBindingResult().getFieldError();

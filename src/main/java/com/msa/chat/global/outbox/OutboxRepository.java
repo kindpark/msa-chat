@@ -1,4 +1,4 @@
-package com.msa.chat.outbox;
+package com.msa.chat.global.outbox;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.repository.query.Param;

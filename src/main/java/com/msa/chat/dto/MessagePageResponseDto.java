@@ -1,6 +1,5 @@
 package com.msa.chat.dto;
 
-import com.msa.chat.entity.Message;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 

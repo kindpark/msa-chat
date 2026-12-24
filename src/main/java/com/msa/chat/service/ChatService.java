@@ -1,9 +1,10 @@
 package com.msa.chat.service;
 
 import com.msa.chat.client.FollowChecker;
-import com.msa.chat.common.BusinessException;
-import com.msa.chat.common.ErrorCode;
+import com.msa.chat.global.common.BusinessException;
+import com.msa.chat.global.common.ErrorCode;
 import com.msa.chat.dto.*;
+import com.msa.chat.event.EventMessage;
 import com.msa.chat.entity.Message;
 import com.msa.chat.entity.Room;
 import com.msa.chat.repository.MessageRepository;
@@ -122,8 +123,10 @@ public class ChatService {
     public MessageResponseDto sendMessages(MessageRequestDto dto, Long userId, Long roomId) {
         // 1) 내가 이 방 참여자인가 (보낸 사람 = 토큰의 나, 방 = 경로의 roomId. 바디 값은 믿지 않는다)
         Room room = requireMember(roomId, userId);
+
         // 2) 받는 사람이 나를 팔로우하고 있나? user-service 가 응답 못 하면 SERVICE_UNAVAILABLE
         Long receiverId = room.otherOf(userId);
+
         if (!followChecker.follows(receiverId, userId)) {
             throw new BusinessException(ErrorCode.CHAT_NOT_ALLOWED);
         }

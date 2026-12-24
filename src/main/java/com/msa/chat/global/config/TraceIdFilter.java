@@ -1,4 +1,4 @@
-package com.msa.chat.config;
+package com.msa.chat.global.config;
 
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;

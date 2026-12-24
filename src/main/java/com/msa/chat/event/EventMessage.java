@@ -1,4 +1,4 @@
-package com.msa.chat.dto;
+package com.msa.chat.event;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
@@ -6,7 +6,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
-import java.time.OffsetDateTime;
 import java.util.UUID;
 
 // RabbitMQ 로 들어오는 이벤트 (API_SPEC §9.2). 모든 이벤트가 같은 봉투 모양을 쓴다.

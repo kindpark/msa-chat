@@ -1,9 +1,9 @@
-package com.msa.chat.outbox;
+package com.msa.chat.global.outbox;
 
-import com.msa.chat.common.outbox.NonRetryableOutboxException;
-import com.msa.chat.common.outbox.RetryableOutboxException;
-import com.msa.chat.config.RabbitMQConfig;
-import com.msa.chat.dto.EventMessage;
+import com.msa.chat.global.common.outbox.NonRetryableOutboxException;
+import com.msa.chat.global.common.outbox.RetryableOutboxException;
+import com.msa.chat.global.config.RabbitMQConfig;
+import com.msa.chat.event.EventMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.connection.CorrelationData;

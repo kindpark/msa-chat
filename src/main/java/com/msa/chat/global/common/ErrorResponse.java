@@ -1,4 +1,4 @@
-package com.msa.chat.common;
+package com.msa.chat.global.common;
 
 /** 모든 에러 응답의 공통 형식: { "code", "message", "status" } */
 public record ErrorResponse(String code, String message, int status) {

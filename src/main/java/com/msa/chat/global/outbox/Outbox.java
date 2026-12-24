@@ -1,4 +1,4 @@
-package com.msa.chat.outbox;
+package com.msa.chat.global.outbox;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;
