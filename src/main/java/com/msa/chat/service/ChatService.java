@@ -138,7 +138,7 @@ public class ChatService {
         Message message = Message.builder()
                 .roomId(room.getId())
                 .senderId(userId)
-                .content(dto.getContent())
+                .content(dto.content())
                 .build();
         // 3) 메시지와 outbox 는 같이 저장되거나 같이 취소돼야 하므로 여기만 한 트랜잭션
         return transactionTemplate.execute(status -> {
@@ -186,7 +186,7 @@ public class ChatService {
         if(!message.getSenderId().equals(userId)){
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
-        message.update(userId, dto.getContent());
+        message.update(userId, dto.content());
         return MessageResponseDto.from(message);
     }
 }

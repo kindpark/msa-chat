@@ -49,7 +49,7 @@ class SendMessageTest {
     void 팔로우_확인이_끝난_뒤에_트랜잭션을_열고_메시지와_이벤트를_같이_남긴다() {
         when(followChecker.hasFollows(OTHER, ME)).thenReturn(true);
 
-        assertThat(service.sendMessages(new MessageRequestDto("안녕"), ME, ROOM).getContent()).isEqualTo("안녕");
+        assertThat(service.sendMessages(new MessageRequestDto("안녕"), ME, ROOM).content()).isEqualTo("안녕");
 
         InOrder order = inOrder(followChecker, tx, messages, events);
         order.verify(followChecker).hasFollows(OTHER, ME);

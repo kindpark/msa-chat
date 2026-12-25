@@ -1,24 +1,20 @@
 package com.msa.chat.dto;
 
 import com.msa.chat.entity.Message;
-import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Getter;
 
 import java.time.Instant;
 
-@Getter
-@AllArgsConstructor
 @Builder
-public class MessageResponseDto {
-    private Long id;
-    private Long roomId;
-    private Long senderId;
-    private String content;
-    private Instant createdAt;
-    private Boolean read;
-    private Boolean deleted;
-
+public record MessageResponseDto(
+        Long id,
+        Long roomId,
+        Long senderId,
+        String content,
+        Instant createdAt,
+        Boolean read,
+        Boolean deleted
+) {
     public static MessageResponseDto from(Message message) {
         return MessageResponseDto.builder()
                 .id(message.getId())

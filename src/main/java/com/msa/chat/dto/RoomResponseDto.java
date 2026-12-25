@@ -3,24 +3,20 @@ package com.msa.chat.dto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.msa.chat.entity.Message;
 import com.msa.chat.entity.Room;
-import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Getter;
 
 import java.time.Instant;
 
 // 명세 15.2.1 / 15.2.2. 방 열기 응답엔 lastMessage, unreadCount 가 없어서 null 칸은 빼고 내보낸다
-@Getter
-@AllArgsConstructor
 @Builder
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class RoomResponseDto {
-    private Long id;
-    private Long otherUserId;
-    private Instant createdAt;
-    private MessageResponseDto lastMessage;
-    private Long unreadCount;
-
+public record RoomResponseDto(
+        Long id,
+        Long otherUserId,
+        Instant createdAt,
+        MessageResponseDto lastMessage,
+        Long unreadCount
+) {
     // 방 열기 응답용
     public static RoomResponseDto from(Room room, Long me) {
         return from(room, null, me, null);
