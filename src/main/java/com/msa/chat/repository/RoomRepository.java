@@ -2,8 +2,10 @@ package com.msa.chat.repository;
 
 import com.msa.chat.dto.RoomWithLastMessage;
 import com.msa.chat.entity.Room;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -28,10 +30,17 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
-           update Room r
-            set r.lastMessageId =:newMessageId
-           where r.id =:roomId
-            and (r.lastMessageId is null or r.lastMessageId < :newMessageId)
-           """)
-    void updateMyRooms(@Param("newMessageId")Long messageId, @Param("roomId") Long roomId);
+            update Room r
+             set r.lastMessageId =:newMessageId
+            where r.id =:roomId
+             and (r.lastMessageId is null or r.lastMessageId < :newMessageId)
+            """)
+    void updateMyRooms(@Param("newMessageId") Long messageId, @Param("roomId") Long roomId);
+
+    // 락 잡는 메서드
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r" +
+            " from Room r" +
+            " where r.id =:id")
+    Optional<Room> findByIdForUpdate(@Param("id") Long id);
 }
