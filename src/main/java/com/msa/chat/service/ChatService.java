@@ -132,7 +132,7 @@ public class ChatService {
         // 2) 받는 사람이 나를 팔로우하고 있나? user-service 가 응답 못 하면 SERVICE_UNAVAILABLE
         Long receiverId = room.otherOf(userId);
 
-        if (!followChecker.hasFollows(receiverId, userId)) {
+        if (!followChecker.hasFollow(receiverId, userId)) {
             throw new BusinessException(ErrorCode.CHAT_NOT_ALLOWED);
         }
         Message message = Message.builder()

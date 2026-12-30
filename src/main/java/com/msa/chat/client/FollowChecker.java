@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+import java.lang.reflect.Type;
 import java.time.Duration;
 import java.util.List;
 
@@ -42,6 +43,22 @@ public class FollowChecker {
                     .body(new ParameterizedTypeReference<List<Long>>() {});
             return ids != null && ids.contains(followingId);
         } catch (RestClientException e) {
+            throw new BusinessException(ErrorCode.SERVICE_UNAVAILABLE);
+        }
+    }
+
+    /** 한 쌍의 팔로우 여부 조회*/
+    public boolean hasFollow(Long followerId, Long followingId){
+        try{
+            Boolean isFollow = client.get()
+                    .uri(
+                            uriBuilder -> uriBuilder
+                                    .path("/internal/users/{followerId}/following/{followingId}")
+                            .build(followerId, followingId))
+                    .retrieve()
+                    .body(Boolean.class);
+            return Boolean.TRUE.equals(isFollow);
+        }catch(RestClientException e){
             throw new BusinessException(ErrorCode.SERVICE_UNAVAILABLE);
         }
     }
