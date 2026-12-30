@@ -2,12 +2,12 @@ package com.msa.chat.service;
 
 import com.msa.chat.client.FollowChecker;
 import com.msa.chat.client.UsersChecker;
-import com.msa.chat.global.common.BusinessException;
-import com.msa.chat.global.common.ErrorCode;
 import com.msa.chat.dto.*;
-import com.msa.chat.global.event.EventMessage;
 import com.msa.chat.entity.Message;
 import com.msa.chat.entity.Room;
+import com.msa.chat.global.common.BusinessException;
+import com.msa.chat.global.common.ErrorCode;
+import com.msa.chat.global.event.EventMessage;
 import com.msa.chat.repository.MessageRepository;
 import com.msa.chat.repository.RoomRepository;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +31,7 @@ import java.util.stream.Collectors;
 public class ChatService {
     private final MessageRepository messageRepository;
     private final RoomRepository roomRepository;
+    private final SpamLimitService spamLimitService;
     private final UsersChecker usersChecker;
     private final FollowChecker followChecker;
     private final ApplicationEventPublisher applicationEventPublisher;
@@ -41,12 +42,12 @@ public class ChatService {
                 .filter(room -> room.hasMember(me))
                 .orElseThrow(() -> new BusinessException(ErrorCode.ROOM_NOT_FOUND));
     }
-
-    // 나(me)와 상대(targetUserId)의 방. 있으면 그 방, 없으면 만든다.
-    // 트랜잭션을 걸지 않는다: 둘이 동시에 처음 열면 한쪽 INSERT 가 유니크(uk_chat_room_pair)에 막히는데,
-    // 같은 트랜잭션 안이면 그 예외로 트랜잭션이 롤백 전용이 돼 다시 조회해도 커밋할 수 없다.
-    // 조회·저장이 각자 repository 트랜잭션으로 돌게 두고, 막히면 이긴 쪽이 만든 방을 다시 읽는다.
-
+    /**
+     * 나(me)와 상대(targetUserId)의 방. 있으면 그 방, 없으면 만든다.
+     * 트랜잭션을 걸지 않는다: 둘이 동시에 처음 열면 한쪽 INSERT 가 유니크(uk_chat_room_pair)에 막히는데,
+     * 같은 트랜잭션 안이면 그 예외로 트랜잭션이 롤백 전용이 돼 다시 조회해도 커밋할 수 없다.
+     * 조회·저장이 각자 repository 트랜잭션으로 돌게 두고, 막히면 이긴 쪽이 만든 방을 다시 읽는다.
+     */
     public OpenedRoom openRoom(Long me, Long targetUserId) {
         if (me.equals(targetUserId)) {
             throw new BusinessException(ErrorCode.SELF_CHAT);
@@ -131,6 +132,9 @@ public class ChatService {
 
         // 2) 받는 사람이 나를 팔로우하고 있나? user-service 가 응답 못 하면 SERVICE_UNAVAILABLE
         Long receiverId = room.otherOf(userId);
+
+        // 도배 확인
+        spamLimitService.checkAttempts(userId);
 
         if (!followChecker.hasFollow(receiverId, userId)) {
             throw new BusinessException(ErrorCode.CHAT_NOT_ALLOWED);
