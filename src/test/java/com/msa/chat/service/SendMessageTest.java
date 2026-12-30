@@ -47,12 +47,12 @@ class SendMessageTest {
 
     @Test
     void 팔로우_확인이_끝난_뒤에_트랜잭션을_열고_메시지와_이벤트를_같이_남긴다() {
-        when(followChecker.hasFollows(OTHER, ME)).thenReturn(true);
+        when(followChecker.hasFollow(OTHER, ME)).thenReturn(true);
 
         assertThat(service.sendMessages(new MessageRequestDto("안녕"), ME, ROOM).content()).isEqualTo("안녕");
 
         InOrder order = inOrder(followChecker, tx, messages, events);
-        order.verify(followChecker).hasFollows(OTHER, ME);
+        order.verify(followChecker).hasFollow(OTHER, ME);
         order.verify(tx).getTransaction(any());
         order.verify(messages).save(any(Message.class));
         order.verify(events).publishEvent(any(EventMessage.class));
@@ -61,7 +61,7 @@ class SendMessageTest {
 
     @Test
     void 상대가_나를_팔로우하지_않으면_아무것도_저장하지_않는다() {
-        when(followChecker.hasFollows(OTHER, ME)).thenReturn(false);
+        when(followChecker.hasFollow(OTHER, ME)).thenReturn(false);
 
         assertThatThrownBy(() -> service.sendMessages(new MessageRequestDto("안녕"), ME, ROOM))
                 .isInstanceOf(BusinessException.class)
