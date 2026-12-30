@@ -1,0 +1,1 @@
+create index idx_chat_messages_room_id_is_read on chat_messages(room_id, is_read);
