@@ -23,6 +23,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.BDDAssumptions.given;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -35,7 +36,8 @@ class SendMessageTest {
     UsersChecker usersChecker = mock(UsersChecker.class);
     ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     PlatformTransactionManager tx = mock(PlatformTransactionManager.class);
-    ChatService service = new ChatService(messages, rooms, usersChecker, followChecker, events, new TransactionTemplate(tx));
+    SpamLimitService spamLimitService = mock(SpamLimitService.class);
+    ChatService service = new ChatService(messages, rooms, spamLimitService, usersChecker, followChecker, events, new TransactionTemplate(tx));
 
     @BeforeEach
     void setUp() {
@@ -66,6 +68,22 @@ class SendMessageTest {
         assertThatThrownBy(() -> service.sendMessages(new MessageRequestDto("안녕"), ME, ROOM))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode").isEqualTo(ErrorCode.CHAT_NOT_ALLOWED);
+        verifyNoInteractions(tx, messages, events);
+    }
+
+    @Test
+    void 도배_에러_테스트(){
+        // given
+        doThrow(new BusinessException(ErrorCode.TOO_MANY_CHAT))
+                .when(spamLimitService)
+                .checkAttempts(ME);
+        assertThatThrownBy(() -> service.sendMessages(new MessageRequestDto("Hello"), ME, ROOM))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.TOO_MANY_CHAT);
+
+        // followChecker와 저장소가 전혀 호출되지 않았는지 검증
+        verifyNoInteractions(followChecker);
         verifyNoInteractions(tx, messages, events);
     }
 }
