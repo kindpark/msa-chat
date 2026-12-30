@@ -142,7 +142,9 @@ public class ChatService {
                 .build();
         // 3) 메시지와 outbox 는 같이 저장되거나 같이 취소돼야 하므로 여기만 한 트랜잭션
         return transactionTemplate.execute(status -> {
+            roomRepository.findByIdForUpdate(roomId);
             Message saved = messageRepository.save(message);
+            roomRepository.updateMyRooms(message.getId(), roomId);
             applicationEventPublisher.publishEvent(EventMessage.ofChat(userId, receiverId, roomId, saved.getContent()));
             return MessageResponseDto.from(saved);
         });
