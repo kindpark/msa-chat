@@ -13,7 +13,6 @@ import java.time.Instant;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED) // JPA 용. 밖에서는 between() 으로만 만든다
 public class Room {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -26,6 +25,8 @@ public class Room {
 
     @Column(nullable = false)
     private Instant createdAt;
+
+    private Long lastMessageId;
 
     @Builder
     private Room(Long userLowId, Long userHighId, Instant createdAt) {
